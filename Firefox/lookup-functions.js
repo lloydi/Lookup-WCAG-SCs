@@ -84,6 +84,9 @@ async function openDialog() {
     #data-list {
       max-height: 70vh;
     }
+    #notification-panel {
+      bottom: calc(var(--footer-height, 0px) + 20px);
+    }
   `;
   }
 
@@ -131,7 +134,7 @@ async function openDialog() {
       left: 50%;
       transform: translate(-50%, 0);
       border: 2px solid #333;
-      padding: 20px;
+      padding: 0;
       box-shadow: 0 4px 20px rgba(0,0,0,0.5);
       z-index: 10000;
       font-family: Arial, sans-serif;
@@ -161,11 +164,53 @@ async function openDialog() {
       margin: 0 0 15px 0;
     }
 
+    /* Scrolling main content. The bottom padding (and scroll-padding, so keyboard focus
+       is scrolled clear of the footer) tracks the footer's real height via --footer-height,
+       which is set from script because the footer can wrap onto several lines. */
+    .dialog-main {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px;
+      padding-bottom: calc(20px + var(--footer-height, 4em));
+      scroll-padding-bottom: var(--footer-height, 4em);
+    }
+
+    /* Fixed footer: pinned to the bottom of the dialog while .dialog-main scrolls */
+    .dialog-footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 10px 20px;
+      background: #c3e4e4;
+      border-top: 2px solid #333;
+    }
+
     .language-picker {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       font-size: 14px;
+    }
+
+    .apply-button {
+      background: #007cba;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      border-radius: 5px;
+    }
+
+    .apply-button:hover {
+      background: #005a8a;
     }
 
     .language-picker label {
@@ -576,7 +621,12 @@ async function openDialog() {
   title.setAttribute('id', 'a11y-tools-lookup-dialog-header');
   bind(() => { title.textContent = t('title'); });
 
-  // Language switcher
+  // Language switcher. It sits in the fixed footer and only takes effect when "Apply" is
+  // pressed (WCAG SC 3.2.2 On Input: changing a select must not change the context).
+  const footer = document.createElement('div');
+  footer.className = 'dialog-footer';
+  let footerResizeObserver = null;
+
   const languagePicker = document.createElement('div');
   languagePicker.className = 'language-picker';
 
@@ -610,7 +660,23 @@ async function openDialog() {
   }
   bind(populateLanguageSelect);
 
-  languageSelect.addEventListener('change', async () => {
+  // The Apply button is worded in the language currently chosen in the select, so someone who
+  // picks a language they read can recognise the button before pressing it.
+  const applyBtn = document.createElement('button');
+  applyBtn.type = 'button';
+  applyBtn.className = 'apply-button';
+
+  function updateApplyButton() {
+    const lang = i18n.resolveLanguage(languageSelect.value);
+    applyBtn.textContent = i18n.t(lang, 'apply');
+    applyBtn.lang = lang;
+  }
+  bind(updateApplyButton);
+
+  // Changing the select only updates the button wording; nothing else changes yet
+  languageSelect.addEventListener('change', updateApplyButton);
+
+  applyBtn.addEventListener('click', async () => {
     languagePreference = languageSelect.value;
     applyLanguage();
     await i18n.setPreference(languagePreference);
@@ -618,8 +684,9 @@ async function openDialog() {
 
   languagePicker.appendChild(languageLabel);
   languagePicker.appendChild(languageSelect);
+  languagePicker.appendChild(applyBtn);
+  footer.appendChild(languagePicker);
   header.appendChild(title);
-  header.appendChild(languagePicker);
 
   const input = document.createElement('input');
   input.type = 'text';
@@ -831,6 +898,7 @@ async function openDialog() {
   }
   
   function closeDialog() {
+    if (footerResizeObserver) footerResizeObserver.disconnect();
     // Clear notification timeout if active
     if (notificationTimeout) {
       clearTimeout(notificationTimeout);
@@ -1128,34 +1196,39 @@ async function openDialog() {
     
     // Only handle number keys 1-6 for button actions when:
     // 1. An item is selected
-    // 2. Neither the input field nor the language selector has focus
-    if (selectedItem && e.key >= '1' && e.key <= '6' && shadowRoot.activeElement !== input && shadowRoot.activeElement !== languageSelect) {
+    // 2. Neither the input field nor anything in the footer (language selector, Apply) has focus
+    if (selectedItem && e.key >= '1' && e.key <= '6' && shadowRoot.activeElement !== input && !footer.contains(shadowRoot.activeElement)) {
       e.preventDefault();
       const actions = ['copyNormativeMarkdownLink', 'copyNormativeHTMLLink', 'goToNormativeDoc', 'copyUnderstandingMarkdownLink', 'copyUnderstandingHTMLLink', 'goToUnderstandingDoc'];
       copyContent(actions[parseInt(e.key) - 1]);
     }
   });
   
-  // Build the dialog
-  dialog.appendChild(header);
+  // Build the dialog: a scrolling main area plus the fixed footer
+  const main = document.createElement('div');
+  main.className = 'dialog-main';
+  main.appendChild(header);
 
   if (compactView) {
-    dialog.appendChild(detailsEl);
+    main.appendChild(detailsEl);
     detailsEl.appendChild(filtersContainer);
   } else {
-    dialog.appendChild(filtersContainer);
+    main.appendChild(filtersContainer);
   }
-  dialog.appendChild(input);
-  dialog.appendChild(filtersHint);
-  dialog.appendChild(results);
-  dialog.appendChild(selectionDiv);
-  dialog.appendChild(buttonsDiv);
-  dialog.appendChild(startAgainBtn);
+  main.appendChild(input);
+  main.appendChild(filtersHint);
+  main.appendChild(results);
+  main.appendChild(selectionDiv);
+  main.appendChild(buttonsDiv);
+  main.appendChild(startAgainBtn);
   startAgainBtn.style.display = 'none';
 
   if (typeof openInSidebar === 'undefined') {
-    dialog.appendChild(closeBtn);
+    main.appendChild(closeBtn);
   }
+
+  dialog.appendChild(main);
+  dialog.appendChild(footer);
   
   
   modalBackdrop.appendChild(dialog);
@@ -1167,6 +1240,17 @@ async function openDialog() {
   
   // Add shadow host to document
   document.body.appendChild(shadowHost);
+
+  // Keep the main area's bottom padding (and the side-panel toast offset) equal to the
+  // footer's height, so the footer never covers content - even when it wraps.
+  const syncFooterHeight = () => {
+    modalBackdrop.style.setProperty('--footer-height', footer.offsetHeight + 'px');
+  };
+  syncFooterHeight();
+  if (typeof ResizeObserver !== 'undefined') {
+    footerResizeObserver = new ResizeObserver(syncFooterHeight);
+    footerResizeObserver.observe(footer);
+  }
   
   input.focus();
   performSearch('');
