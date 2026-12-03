@@ -3,7 +3,7 @@
   "default_locale": "en",
   "name": "Look up WCAG SCs (WCAG Success Criteria)",
   "description": "Provides a quick and easy way to look up WCAG Success Criteria - search by the SC number or name, then copy the URL as markdown/HTML",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "permissions": [
     "sidePanel",
     "storage"
