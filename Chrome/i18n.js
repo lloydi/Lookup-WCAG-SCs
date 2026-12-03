@@ -1,22 +1,3 @@
-/*
- * Internationalisation for the WCAG lookup UI.
- *
- * Exposes window.i18n:
- *   languages                 registry of supported languages (see below)
- *   defaultLanguage           fallback language code ("en")
- *   supported()               array of supported language codes
- *   getPreference()           Promise<language code>   (stored choice, "en" if none)
- *   setPreference(code)       Promise<boolean>         (persists the choice)
- *   t(lang, key, params)      translated string, {placeholders} filled from params
- *
- * To add a language (e.g. French):
- *   1. Add an "fr" entry to `languages` below (nativeName + strings). Any key you
- *      leave out falls back to English.
- *   2. Add an "fr" name to each record in data-source.js ("names"), and an "fr"
- *      entry in window.wcagSources there if the language has its own WCAG
- *      translation to link to (otherwise the W3C English documents are used).
- *   3. Optionally add _locales/fr/messages.json for the extension name/description.
- */
 window.i18n = (function () {
   'use strict';
 
@@ -46,13 +27,11 @@ window.i18n = (function () {
         'category.Operable': 'Operable',
         'category.Understandable': 'Understandable',
         'category.Robust': 'Robust',
-        // {num} = SC number, {name} = SC name in this language
         scTitle: 'WCAG 2.2 Success Criterion {num} {name}',
         scLabel: 'SC {num} {name}',
         understandingLabel: 'Understanding {sc}',
         normativeLegend: 'Normative docs:',
         understandingLegend: 'Understanding docs:',
-        // {key} = keyboard shortcut
         copyMarkdown: 'Copy Markdown',
         copyHtml: 'Copy HTML',
         goToPage: 'Go to page',
@@ -69,7 +48,46 @@ window.i18n = (function () {
         copyFailedDetail: 'Details pasted to console'
       }
     },
-
+    de: {
+      /* All done using Google Translate - Needs a real native German speaker to verify/change */
+      nativeName: 'Deutsch',
+      strings: {
+        pageTitle: 'Suchen Sie nach WCAG SCs (WCAG-Erfolgskriterien)',
+        title: 'Suchen Sie nach WCAG-Erfolgskriterien',
+        language: 'Sprache',
+        footerName: 'Sprachoptionen',
+        apply: 'Bewerben',
+        searchPlaceholder: 'Typ zum Suchen/Filtern (z. B. „Bilder", „Tastatur", „1.1.1")...',
+        filtersHint: 'Filter für WCAG-Ebene und -Version liegen über dieser Eingabe',
+        filtersLabel: 'Filtern nach Level/Version',
+        levelLegend: 'Niveau:',
+        versionLegend: 'Version:',
+        all: 'Alle',
+        listLabel: 'WCAG-Erfolgskriterien',
+        noResults: 'Kein WCAG SC gefunden, der dieser Filterung entspricht',
+        selected: 'Ausgewählt:',
+        levelBadge: '(Ebene {level})','Kategorie.Wahrnehmbar': 'Wahrnehmbar','Kategorie.Bedienbar': 'Bedienbar','Kategorie.Verständlich': 'Verständlich','Kategorie.Robust': 'Robust',
+        scTitle: 'WCAG 2.2 Erfolgskriterium {num} {name}',
+        scLabel: 'SC {Anzahl} {Name}',
+        understandingLabel: '{sc} verstehen',
+        normativeLegend: 'Normative Dokumente:',
+        understandingLegend: 'Dokumente verstehen:',
+        copyMarkdown: 'Markdown kopieren',
+        copyHtml: 'HTML kopieren',
+        goToPage: 'Zur Seite gehen',
+        copyNormativeMarkdownLong: 'Normatives Dokument als Markdown-Link kopieren',
+        copyNormativeHtmlLong: 'Normatives Dokument als HTML-Link kopieren',
+        goToNormativeLong: 'Gehen Sie zum normativen Dokument',
+        copyUnderstandingMarkdownLong: 'Dokument „Understanding“ als Markdown-Link kopieren',
+        copyUnderstandingHtmlLong: 'Dokument „Understanding“ als HTML-Link kopieren',
+        goToUnderstandingLong: 'Gehen Sie zum Dokument „Verstehen“',
+        close: 'Schließen (Flucht)',
+        startAgain: 'Wieder starten',
+        copied: 'In die Zwischenablage kopiert!',
+        copyFailed: 'Konnte nicht in die Zwischenablage kopieren',
+        copyFailedDetail: 'Details in die Konsole eingefügt'
+      }
+    },
     ja: {
       nativeName: '日本語',
       strings: {
@@ -133,8 +151,6 @@ window.i18n = (function () {
   }
 
   // --- Persisting the manual choice ----------------------------------------------
-  // Uses the extension's storage (shared by every page, unlike the page's own
-  // localStorage, which the Firefox content script would otherwise see per-site).
   function storageArea() {
     const api = extensionApi();
     return api && api.storage && api.storage.local ? api.storage.local : null;
