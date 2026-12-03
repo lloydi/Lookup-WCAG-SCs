@@ -5,10 +5,8 @@
  *   languages                 registry of supported languages (see below)
  *   defaultLanguage           fallback language code ("en")
  *   supported()               array of supported language codes
- *   detectLanguage()          best supported match for the browser/computer locale
- *   resolveLanguage(pref)     "auto" -> detectLanguage(); a supported code -> itself
- *   getPreference()           Promise<"auto" | language code>   (stored choice)
- *   setPreference(pref)       Promise<boolean>                   (persists the choice)
+ *   getPreference()           Promise<language code>   (stored choice, "en" if none)
+ *   setPreference(code)       Promise<boolean>         (persists the choice)
  *   t(lang, key, params)      translated string, {placeholders} filled from params
  *
  * To add a language (e.g. French):
@@ -23,7 +21,6 @@ window.i18n = (function () {
   'use strict';
 
   const DEFAULT_LANGUAGE = 'en';
-  const AUTO = 'auto';
   const STORAGE_KEY = 'lookupWcagLanguage';
 
   const languages = {
@@ -34,7 +31,6 @@ window.i18n = (function () {
         title: 'Look up WCAG Success Criteria',
         language: 'Language',
         apply: 'Apply',
-        languageAuto: 'Automatic ({language})',
         searchPlaceholder: 'Type to search/filter (e.g., "images", "keyboard", "1.1.1")...',
         filtersHint: 'Filters for WCAG level and version are above this input',
         filtersLabel: 'Filter by level/version',
@@ -80,7 +76,6 @@ window.i18n = (function () {
         title: 'WCAG 達成基準を検索する',
         language: '言語',
         apply: '適用',
-        languageAuto: '自動 ({language})',
         searchPlaceholder: 'キーワード (例: "画像", "キーボード", "1.1.1")...',
         filtersHint: 'この入力フィールドの上で、WCAG のレベルとバージョンでの絞り込み条件を設定できます。',
         filtersLabel: 'レベル・バージョンで絞り込み',
@@ -131,38 +126,8 @@ window.i18n = (function () {
     return Object.keys(languages);
   }
 
-  // --- Locale detection --------------------------------------------------------
-  // Order: the browser's UI language, then the user's preferred languages, then the
-  // runtime default locale. The first one whose primary subtag we support wins
-  // ("ja-JP" -> "ja").
-  function candidateLocales() {
-    const list = [];
-    try {
-      const api = extensionApi();
-      if (api && api.i18n && api.i18n.getUILanguage) list.push(api.i18n.getUILanguage());
-    } catch (e) { /* ignore */ }
-    try { if (navigator.languages) list.push.apply(list, navigator.languages); } catch (e) { /* ignore */ }
-    try { if (navigator.language) list.push(navigator.language); } catch (e) { /* ignore */ }
-    try { list.push(Intl.DateTimeFormat().resolvedOptions().locale); } catch (e) { /* ignore */ }
-    return list.filter(Boolean);
-  }
-
-  function detectLanguage() {
-    const codes = supported();
-    const candidates = candidateLocales();
-    for (let i = 0; i < candidates.length; i++) {
-      const primary = String(candidates[i]).toLowerCase().split(/[-_]/)[0];
-      if (codes.indexOf(primary) !== -1) return primary;
-    }
-    return DEFAULT_LANGUAGE;
-  }
-
   function isValidPreference(value) {
-    return value === AUTO || supported().indexOf(value) !== -1;
-  }
-
-  function resolveLanguage(preference) {
-    return preference && preference !== AUTO && languages[preference] ? preference : detectLanguage();
+    return supported().indexOf(value) !== -1;
   }
 
   // --- Persisting the manual choice ----------------------------------------------
@@ -183,9 +148,9 @@ window.i18n = (function () {
       } else {
         value = window.localStorage.getItem(STORAGE_KEY);
       }
-      return isValidPreference(value) ? value : AUTO;
+      return isValidPreference(value) ? value : DEFAULT_LANGUAGE;
     } catch (e) {
-      return AUTO;
+      return DEFAULT_LANGUAGE;
     }
   }
 
@@ -222,8 +187,6 @@ window.i18n = (function () {
     languages: languages,
     defaultLanguage: DEFAULT_LANGUAGE,
     supported: supported,
-    detectLanguage: detectLanguage,
-    resolveLanguage: resolveLanguage,
     getPreference: getPreference,
     setPreference: setPreference,
     t: t

@@ -8,7 +8,7 @@ javascript:(async function(){
 
   const wcagData = window.wcagData;
 
-  // "auto" (follow the computer/browser locale) or a language code chosen by the user.
+  // The language code chosen by the user (English by default).
   // Loaded before anything else touches the page so the dialog is built in one go.
   let languagePreference = await i18n.getPreference();
 
@@ -539,7 +539,7 @@ javascript:(async function(){
   // ---------------------------------------------------------------------------
   // Language state
   // ---------------------------------------------------------------------------
-  let currentLang = i18n.resolveLanguage(languagePreference);
+  let currentLang = languagePreference;
   const t = (key, params) => i18n.t(currentLang, key, params);
 
   // Text-setting callbacks. bind() runs the callback now and again whenever the
@@ -632,14 +632,8 @@ javascript:(async function(){
     return i18n.languages[code].nativeName;
   }
 
-  // Rebuilt on every language change because the "Automatic (…)" label is itself translated
   function populateLanguageSelect() {
     languageSelect.innerHTML = '';
-    const auto = document.createElement('option');
-    auto.value = 'auto';
-    auto.textContent = t('languageAuto', { language: nativeName(i18n.detectLanguage()) });
-    auto.lang = currentLang;
-    languageSelect.appendChild(auto);
     i18n.supported().forEach(code => {
       const option = document.createElement('option');
       option.value = code;
@@ -658,7 +652,7 @@ javascript:(async function(){
   applyBtn.className = 'apply-button';
 
   function updateApplyButton() {
-    const lang = i18n.resolveLanguage(languageSelect.value);
+    const lang = languageSelect.value;
     applyBtn.textContent = i18n.t(lang, 'apply');
     applyBtn.lang = lang;
   }
@@ -1054,7 +1048,7 @@ javascript:(async function(){
 
   // Re-render everything in the (possibly newly chosen) language, keeping the user's place
   function applyLanguage() {
-    currentLang = i18n.resolveLanguage(languagePreference);
+    currentLang = languagePreference;
     items = buildItems(currentLang);
     bindings.forEach(fn => fn());
 
