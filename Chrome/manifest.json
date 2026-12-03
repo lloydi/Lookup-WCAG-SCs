@@ -1,12 +1,10 @@
 {
   "manifest_version": 3,
   "default_locale": "en",
-  "name": "__MSG_extName__",
-  "description": "__MSG_extDescription__",
-  "version": "2.1.0",
+  "name": "Look up WCAG SCs (WCAG Success Criteria)",
+  "description": "Provides a quick and easy way to look up WCAG Success Criteria - search by the SC number or name, then copy the URL as markdown/HTML",
+  "version": "2.1.1",
   "permissions": [
-    "scripting",
-    "activeTab",
     "sidePanel",
     "storage"
   ],
@@ -17,7 +15,7 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "__MSG_actionTitle__"
+    "default_title": "Look up WCAG SCs"
   },
   "icons": {
     "16": "icon16.png",
