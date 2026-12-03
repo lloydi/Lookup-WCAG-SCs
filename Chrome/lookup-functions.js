@@ -147,7 +147,7 @@ javascript:(async function(){
       line-height: 1.2;
     }
 
-    .dialog-header {
+    .tool-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -159,7 +159,7 @@ javascript:(async function(){
     /* Scrolling main content. The bottom padding (and scroll-padding, so keyboard focus
        is scrolled clear of the footer) tracks the footer's real height via --footer-height,
        which is set from script because the footer can wrap onto several lines. */
-    .dialog-main {
+    main {
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
@@ -168,8 +168,8 @@ javascript:(async function(){
       scroll-padding-bottom: var(--footer-height, 4em);
     }
 
-    /* Fixed footer: pinned to the bottom of the dialog while .dialog-main scrolls */
-    .dialog-footer {
+    /* Fixed footer: pinned to the bottom of the dialog while <main> scrolls */
+    footer {
       position: absolute;
       left: 0;
       right: 0;
@@ -593,7 +593,7 @@ javascript:(async function(){
     dialog.setAttribute('aria-modal', 'true');
   }
   dialog.setAttribute('id', 'a11y-tools-data-lookup');
-  dialog.setAttribute('aria-labelledby', 'a11y-tools-lookup-dialog-header');
+  dialog.setAttribute('aria-labelledby', 'a11y-tools-lookup-tool-header');
   bind(() => dialog.setAttribute('lang', currentLang)); // so screen readers/fonts use the right language
 
   // In the side panel we own the whole document, so keep its title and lang in step too.
@@ -606,16 +606,15 @@ javascript:(async function(){
   }
 
   const header = document.createElement('div');
-  header.className = 'dialog-header';
+  header.className = 'tool-header';
 
   const title = document.createElement('h1');
-  title.setAttribute('id', 'a11y-tools-lookup-dialog-header');
+  title.setAttribute('id', 'a11y-tools-lookup-tool-header');
   bind(() => { title.textContent = t('title'); });
 
-  // Language switcher. It sits in the fixed footer and only takes effect when "Apply" is
-  // pressed (WCAG SC 3.2.2 On Input: changing a select must not change the context).
-  const footer = document.createElement('div');
-  footer.className = 'dialog-footer';
+  const footer = document.createElement('footer');
+  //footer.setAttribute('aria-label','Language options');
+  bind(() => { footer.setAttribute('aria-label',t('footerName'))});
   let footerResizeObserver = null;
 
   const languagePicker = document.createElement('div');
@@ -677,7 +676,7 @@ javascript:(async function(){
   input.type = 'text';
   input.setAttribute('spellcheck', 'false');
   input.setAttribute('role', 'combobox');
-  input.setAttribute('aria-labelledby', 'a11y-tools-lookup-dialog-header');
+  input.setAttribute('aria-labelledby', 'a11y-tools-lookup-tool-header');
   input.setAttribute('aria-controls', 'data-list');
   input.setAttribute('aria-expanded', 'false');
   input.setAttribute('aria-autocomplete', 'list');
@@ -1190,8 +1189,7 @@ javascript:(async function(){
   });
   
   // Build the dialog: a scrolling main area plus the fixed footer
-  const main = document.createElement('div');
-  main.className = 'dialog-main';
+  const main = document.createElement('main');
   main.appendChild(header);
 
   main.appendChild(input);
